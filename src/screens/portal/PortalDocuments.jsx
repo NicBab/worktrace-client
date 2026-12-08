@@ -1,49 +1,49 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { FolderOpen, Download } from "lucide-react";
+import React from "react";
+import { useSearchParams } from "react-router-dom";
+import { FolderOpen, FileText, ShieldCheck } from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
-import SectionCard from "@/components/shared/SectionCard";
-import EmptyState from "@/components/shared/EmptyState";
-import SearchInput from "@/components/shared/SearchInput";
-import { TableSkeleton } from "@/components/shared/States";
-import { Badge } from "@/components/ui/badge";
-import { useDocuments } from "@/lib/hooks/useDocuments";
-import { usePortalCustomer } from "@/lib/hooks/usePortal";
-import { formatDate, relativeTime } from "@/lib/format";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import PortalDocumentList from "@/components/portal/PortalDocumentList";
+import PortalReportList from "@/components/portal/PortalReportList";
+
+const TABS = [
+  { key: "documents", label: "Documents", icon: FolderOpen },
+  { key: "dlr", label: "Daily Labor Reports", icon: FileText },
+  { key: "jsa", label: "Job Safety Reports", icon: ShieldCheck },
+];
 
 export default function PortalDocuments() {
-  const customer = usePortalCustomer();
-  const [search, setSearch] = useState("");
-  const { data: documents, isLoading } = useDocuments({ search });
-
-  const filtered = useMemo(() => {
-    return (documents || []).filter(d => d.customerId === customer?.id || !d.customerId || d.confidentialityLevel !== "internal");
-  }, [documents, customer]);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const tab = TABS.some((t) => t.key === requested) ? requested : "documents";
 
   return (
     <div className="space-y-4 max-w-5xl">
-      <PageHeader title="Documents" description="View and download documents shared with you" icon={FolderOpen} />
+      <PageHeader
+        title="Documents"
+        description="View shared documents, review reports, and sign off as the customer representative"
+        icon={FolderOpen}
+      />
 
-      <SectionCard title={`${filtered.length} documents`} actions={<SearchInput value={search} onChange={setSearch} placeholder="Search documents..." className="w-56" />} noBodyPadding>
-        {isLoading ? <TableSkeleton rows={6} cols={3} /> : filtered.length === 0 ? (
-          <EmptyState icon={FolderOpen} title="No documents available" description="Documents shared with you will appear here." />
-        ) : (
-          <div className="divide-y divide-border">
-            {filtered.map(doc => (
-              <div key={doc.id} className="flex items-center justify-between p-4">
-                <Link to={`/portal/documents/${doc.id}`} className="flex-1 min-w-0">
-                  <p className="font-medium text-foreground hover:text-primary truncate">{doc.title}</p>
-                  <p className="text-xs text-muted-foreground font-mono mt-0.5">{doc.documentNumber} · {relativeTime(doc.created_date)}</p>
-                </Link>
-                <div className="flex items-center gap-2 ml-3">
-                  <Badge variant="secondary" className="text-[10px]">{doc.fileType || "File"}</Badge>
-                  {doc.fileUrl && <button onClick={() => window.open(doc.fileUrl, "_blank")} className="text-muted-foreground hover:text-foreground"><Download className="w-4 h-4" /></button>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+      <Tabs value={tab} onValueChange={(v) => setParams(v === "documents" ? {} : { tab: v }, { replace: true })}>
+        <TabsList className="bg-muted/40 h-auto p-1 flex w-full sm:w-auto overflow-x-auto justify-start">
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <TabsTrigger key={key} value={key} className="text-xs gap-1.5 whitespace-nowrap flex-none">
+              <Icon className="w-3.5 h-3.5" /> {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="documents" className="mt-4">
+          <PortalDocumentList />
+        </TabsContent>
+        <TabsContent value="dlr" className="mt-4">
+          <PortalReportList type="dlr" />
+        </TabsContent>
+        <TabsContent value="jsa" className="mt-4">
+          <PortalReportList type="jsa" />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

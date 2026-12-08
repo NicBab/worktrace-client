@@ -7,6 +7,8 @@ import EmployeeFilterBar from "@/components/employee/EmployeeFilterBar";
 import CreateReportDialog from "@/components/reports/CreateReportDialog";
 import { Button } from "@/components/ui/button";
 import { DlrStatusBadge, JsaStatusBadge } from "@/components/field/FieldStatusBadges";
+import SignoffBadge from "@/components/portal/SignoffBadge";
+import { signoffStatusOf } from "@/lib/portal/reportSignoff";
 import { useEmployeeContext } from "@/components/employee/EmployeeContext";
 import { useMemberDlrs, useMemberJsas } from "@/lib/hooks/useEmployee";
 import { useTableState } from "@/lib/hooks/useTableState";
@@ -154,6 +156,11 @@ export default function EmployeeReports() {
                       </td>
                       <td className="px-3 py-2.5">
                         {isDlr ? <DlrStatusBadge status={row.status} /> : <JsaStatusBadge status={row.status} />}
+                        {row.customerSignoffStatus && (
+                          <div className="mt-1">
+                            <SignoffBadge status={signoffStatusOf(row)} />
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

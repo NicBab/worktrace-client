@@ -43,6 +43,7 @@ import PortalInvoices from '@/screens/portal/PortalInvoices';
 import PortalInvoiceDetail from '@/screens/portal/PortalInvoiceDetail';
 import PortalDocuments from '@/screens/portal/PortalDocuments';
 import PortalDocumentDetail from '@/screens/portal/PortalDocumentDetail';
+import PortalReportDetail from '@/screens/portal/PortalReportDetail';
 import PortalApprovals from '@/screens/portal/PortalApprovals';
 import PortalMessages from '@/screens/portal/PortalMessages';
 import PortalProfile from '@/screens/portal/PortalProfile';
@@ -315,6 +316,7 @@ const AuthenticatedApp = () => {
             <Route path="/portal/invoices/:id" element={<PortalInvoiceDetail />} />
             <Route path="/portal/documents" element={<PortalDocuments />} />
             <Route path="/portal/documents/:id" element={<PortalDocumentDetail />} />
+            <Route path="/portal/reports/:type/:id" element={<PortalReportDetail />} />
             <Route path="/portal/approvals" element={<PortalApprovals />} />
             <Route path="/portal/messages" element={<PortalMessages />} />
             <Route path="/portal/profile" element={<PortalProfile />} />

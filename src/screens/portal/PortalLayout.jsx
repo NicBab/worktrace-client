@@ -22,8 +22,8 @@ export default function PortalLayout() {
   const customer = usePortalCustomer();
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="h-14 border-b border-border flex items-center justify-between px-4 shrink-0">
+    <div className="min-h-screen bg-background flex flex-col wt-print-root">
+      <header className="h-14 border-b border-border flex items-center justify-between px-4 shrink-0 wt-no-print">
         <div className="flex items-center gap-3 min-w-0">
           <Logo />
           <span className="text-muted-foreground/30">|</span>
@@ -35,10 +35,13 @@ export default function PortalLayout() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-56 border-r border-border bg-sidebar flex flex-col shrink-0">
+        <aside className="w-56 border-r border-border bg-sidebar flex flex-col shrink-0 wt-no-print">
           <nav className="flex-1 overflow-y-auto p-2 space-y-0.5" aria-label="Portal">
             {PORTAL_NAV.map((item) => {
-              const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to) ||
+                  (item.to === "/portal/documents" && location.pathname.startsWith("/portal/reports"));
               const Icon = item.icon;
               return (
                 <Link
@@ -57,7 +60,7 @@ export default function PortalLayout() {
           </nav>
         </aside>
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 wt-print-region">
           <Outlet />
         </main>
       </div>

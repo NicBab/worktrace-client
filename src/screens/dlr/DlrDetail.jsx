@@ -22,6 +22,8 @@ import {
 import { useCurrentMember, useTeam } from "@/lib/hooks/useOps";
 import { useOrg } from "@/lib/org/OrgContext";
 import { DlrStatusBadge } from "@/components/field/FieldStatusBadges";
+import SignoffBadge from "@/components/portal/SignoffBadge";
+import { signoffStatusOf } from "@/lib/portal/reportSignoff";
 import SignaturePad from "@/components/field/SignaturePad";
 import LaborSection from "@/components/field/dlr/LaborSection";
 import MaterialsSection from "@/components/field/dlr/MaterialsSection";
@@ -130,6 +132,7 @@ export default function DlrDetail() {
       });
       await updateMut.mutateAsync({ id, data: {
         status: "customer_signed",
+        customerSignoffStatus: "signed",
         customerSignedAt: new Date().toISOString(),
         customerSignerName: customerName,
         customerSignerTitle: customerTitle,
@@ -154,6 +157,9 @@ export default function DlrDetail() {
         actions={
           <div className="flex items-center gap-2">
             <DlrStatusBadge status={dlr.status} />
+            {(dlr.customerSignoffStatus || dlr.status === "customer_signed") && (
+              <SignoffBadge status={signoffStatusOf(dlr)} />
+            )}
             {dlr.version > 1 && <span className="text-xs text-muted-foreground">v{dlr.version}</span>}
           </div>
         }

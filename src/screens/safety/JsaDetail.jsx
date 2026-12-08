@@ -17,6 +17,8 @@ import { useJsa, useWorkSteps, useHazards, useAcknowledgments, useUpdateJsa, use
 import { useCurrentMember } from "@/lib/hooks/useOps";
 import { useOrg } from "@/lib/org/OrgContext";
 import { JsaStatusBadge, RiskBandBadge } from "@/components/field/FieldStatusBadges";
+import SignoffBadge from "@/components/portal/SignoffBadge";
+import { signoffStatusOf } from "@/lib/portal/reportSignoff";
 import SignaturePad from "@/components/field/SignaturePad";
 import WorkStepsSection from "@/components/field/jsa/WorkStepsSection";
 import HazardsSection from "@/components/field/jsa/HazardsSection";
@@ -115,6 +117,7 @@ export default function JsaDetail() {
         actions={
           <div className="flex items-center gap-2">
             <JsaStatusBadge status={jsa.status} />
+            {jsa.customerSignoffStatus && <SignoffBadge status={signoffStatusOf(jsa)} />}
             {jsa.version > 1 && <span className="text-xs text-muted-foreground">v{jsa.version}</span>}
           </div>
         }

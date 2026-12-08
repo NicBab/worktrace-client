@@ -273,6 +273,10 @@ export const SIGNATURE_STATEMENTS = {
     version: "v1",
     text: "I acknowledge receipt of this Daily Labor Report and confirm that the work and conditions described were presented for my review. My signature does not waive contractual rights or constitute payment approval unless otherwise agreed.",
   },
+  customer_jsa: {
+    version: "v1",
+    text: "I have reviewed this Job Safety Analysis and acknowledge the hazards, controls, required PPE, and emergency procedures documented for the work described. My signature does not waive contractual rights or transfer safety responsibility.",
+  },
 };
 
 // ─── Safety Event Types ───────────────────────────────────────────────────────

@@ -115,6 +115,9 @@ export async function updateJsa(id, data) {
   if (isJsaImmutable(existing.status)) {
     throw new Error(`Cannot edit JSA in ${existing.status} status. Create an amendment or new version instead.`);
   }
+  if (existing.customerSignoffStatus === "signed") {
+    throw new Error("This JSA has been signed by the customer and is locked against modification.");
+  }
   const updated = await E.JobSafetyAnalysis.update(id, data);
   await logAudit({
     organizationId: existing.organizationId,
@@ -136,6 +139,7 @@ export async function submitJsaForReview(id, { updatedByName, updatedByMembershi
   const updated = await E.JobSafetyAnalysis.update(id, {
     status: "awaiting_supervisor_review",
     submittedAt: new Date().toISOString(),
+    customerSignoffStatus: existing.customerSignoffStatus === "signed" ? "signed" : "pending_signature",
   });
   await logAudit({
     organizationId,
@@ -453,6 +457,8 @@ export async function submitDlrForReview(id, { updatedByName, organizationId }) 
     status: "awaiting_supervisor_review",
     submittedAt: new Date().toISOString(),
     submittedByName: updatedByName,
+    // A resubmission after customer corrections reopens the customer sign-off.
+    customerSignoffStatus: existing.customerSignoffStatus === "signed" ? "signed" : "pending_signature",
   });
   await logAudit({
     organizationId,
@@ -486,6 +492,7 @@ export async function approveDlr(id, { approverMembershipId, approverName, organ
     approvedByMembershipId: approverMembershipId,
     approvedByName: approverName,
     reviewComments: reviewComments || existing.reviewComments,
+    customerSignoffStatus: existing.customerSignoffStatus === "signed" ? "signed" : "pending_signature",
   });
   await logAudit({
     organizationId,

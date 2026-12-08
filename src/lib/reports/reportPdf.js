@@ -2,7 +2,7 @@
 // Builds a clean, text-based summary document — print friendly and fast.
 
 import { jsPDF } from "jspdf";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatTime, formatNumber } from "@/lib/format";
 import { dlrStatusByKey, jsaStatusByKey, riskBandByKey } from "@/lib/ops/fieldConfig";
 
 const MARGIN = 40;
@@ -79,7 +79,32 @@ function buildDoc({ title, subtitle, meta, sections }) {
   return doc;
 }
 
-export function dlrPdf(dlr) {
+function signoffLabel(signoff) {
+  if (!signoff) return "Pending Signature";
+  return signoff.decision === "rejected" ? "Rejected — corrections requested" : "Signed";
+}
+
+function signoffSummary(signoff) {
+  if (!signoff) return "";
+  const who = [signoff.externalSignerName, signoff.externalSignerTitle].filter(Boolean).join(", ");
+  const when = signoff.signedAt
+    ? `${formatDate(signoff.signedAt)} at ${formatTime(signoff.signedAt)}`
+    : "";
+  const method =
+    signoff.captureMethod === "typed" ? "Typed electronic signature" : "Drawn electronic signature";
+  const lines = [
+    `Decision: ${signoffLabel(signoff)}`,
+    `Signer: ${who || "—"}`,
+    `Date: ${when || "—"}`,
+    `Method: ${method} (customer portal)`,
+  ];
+  if (signoff.externalSignerCompany) lines.push(`Organization: ${signoff.externalSignerCompany}`);
+  if (signoff.comments) lines.push(`Comments: ${signoff.comments}`);
+  if (signoff.statementText) lines.push(`Statement: ${signoff.statementText}`);
+  return lines.join("\n");
+}
+
+export function dlrPdf(dlr, signoff) {
   return buildDoc({
     title: `Daily Labor Report ${dlr.dlrNumber || ""}`.trim(),
     subtitle: [dlr.workOrderNumber || dlr.projectNumber, dlr.customerName, formatDate(dlr.workDate)].filter(Boolean).join("  ·  "),
@@ -100,6 +125,7 @@ export function dlrPdf(dlr) {
       ["Submitted By", dlr.submittedByName],
       ["Approved By", dlr.approvedByName],
       ["Customer Signer", dlr.customerSignerName],
+      ["Customer Sign-Off", signoffLabel(signoff)],
       ["Version", dlr.version || 1],
     ],
     sections: [
@@ -111,11 +137,12 @@ export function dlrPdf(dlr) {
       { heading: "Recommendations", body: dlr.recommendations },
       { heading: "Internal Notes", body: dlr.internalNotes },
       { heading: "Customer Comments", body: dlr.customerComments },
+      { heading: "Customer Sign-Off", body: signoffSummary(signoff) },
     ],
   });
 }
 
-export function jsaPdf(jsa) {
+export function jsaPdf(jsa, signoff) {
   return buildDoc({
     title: `Job Safety Analysis ${jsa.jsaNumber || ""}`.trim(),
     subtitle: [jsa.workOrderNumber || jsa.projectNumber, jsa.customerName, formatDate(jsa.workDate)].filter(Boolean).join("  ·  "),
@@ -133,6 +160,7 @@ export function jsaPdf(jsa) {
       ["Critical Hazard", jsa.hasCriticalHazard ? "Yes" : "No"],
       ["Created By", jsa.createdByName],
       ["Approved By", jsa.approvedByName],
+      ["Customer Sign-Off", signoffLabel(signoff)],
       ["Version", jsa.version || 1],
     ],
     sections: [
@@ -142,6 +170,7 @@ export function jsaPdf(jsa) {
       { heading: "Weather", body: jsa.weatherSummary },
       { heading: "Toolbox Talk", body: jsa.toolboxTalk },
       { heading: "Emergency Plan", body: jsa.emergencyPlan },
+      { heading: "Customer Sign-Off", body: signoffSummary(signoff) },
     ],
   });
 }
