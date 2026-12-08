@@ -7,6 +7,7 @@ import {
   toCents, toDollars, calculateExtended, calculateMarginPercent,
   recalculateInvoiceTotals, recalculateEstimateTotals, calculateBalanceDue,
 } from "@/lib/finance/money";
+import { reserveDocumentNumber } from "@/lib/numbering/numberingService";
 
 const { entities: E } = base44;
 
@@ -257,7 +258,13 @@ async function syncExpenseCostEntry(expense, status) {
 }
 
 export async function createExpense(data) {
-  if (!data.expenseNumber) data.expenseNumber = `EXP-${Date.now().toString(36).toUpperCase()}`;
+  if (!data.expenseNumber) {
+    data.expenseNumber = await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "expense",
+      memberId: data.membershipId,
+    });
+  }
   if (!data.approvalStatus) data.approvalStatus = "submitted";
   const created = await E.Expense.create(data);
   // Submitted expenses land on the job as pending cost until an approver acts.
@@ -323,7 +330,12 @@ export async function getEstimateResponses(estimateId) {
 
 export async function createEstimate(data) {
   const settings = await getFinancialSettings(data.organizationId);
-  if (!data.estimateNumber) data.estimateNumber = genEstimateNumber(settings);
+  if (!data.estimateNumber) {
+    data.estimateNumber = await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "estimate",
+    });
+  }
   if (!data.currency) data.currency = settings?.defaultCurrency || "USD";
   if (!data.billingMethod) data.billingMethod = settings?.defaultBillingMethod || "time_and_material";
   if (!data.expirationDate && data.issueDate) {
@@ -644,7 +656,12 @@ export async function getInvoiceApprovals(invoiceId) {
 
 export async function createInvoice(data) {
   const settings = await getFinancialSettings(data.organizationId);
-  if (!data.invoiceNumber) data.invoiceNumber = genInvoiceNumber(settings);
+  if (!data.invoiceNumber) {
+    data.invoiceNumber = await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "invoice",
+    });
+  }
   if (!data.currency) data.currency = settings?.defaultCurrency || "USD";
   if (!data.invoiceDate) data.invoiceDate = new Date().toISOString().split("T")[0];
   if (!data.dueDate) {

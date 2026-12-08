@@ -21,10 +21,11 @@ function today() {
   return new Date().toISOString().split("T")[0];
 }
 
-export default function ExpenseFormDialog({ open, onOpenChange, defaultWorkOrderId, onCreated }) {
+export default function ExpenseFormDialog({ open, onOpenChange, defaultWorkOrderId, onCreated, member }) {
   const { activeOrgId } = useOrg();
   const { data: workOrders } = useWorkOrders();
   const { data: me } = useCurrentMember();
+  const actingMember = member || me;
   const createMut = useCreateExpense();
 
   const [jobId, setJobId] = useState(defaultWorkOrderId || null);
@@ -111,7 +112,7 @@ export default function ExpenseFormDialog({ open, onOpenChange, defaultWorkOrder
     }
   }
 
-  const memberName = me ? `${me.firstName || ""} ${me.lastName || ""}`.trim() : "";
+  const memberName = actingMember ? `${actingMember.firstName || ""} ${actingMember.lastName || ""}`.trim() : "";
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -138,7 +139,7 @@ export default function ExpenseFormDialog({ open, onOpenChange, defaultWorkOrder
         projectName: selectedJob.projectName || null,
         customerId: selectedJob.customerId || null,
         customerName: selectedJob.customerName || null,
-        membershipId: me?.id || null,
+        membershipId: actingMember?.id || null,
         memberName: memberName || "Field User",
         category,
         amount: value,

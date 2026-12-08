@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ClipboardList, Plus, Trash2, ArrowLeft } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import {
+  ClipboardList, Plus, Trash2, ArrowLeft, Search, FolderKanban, Building2, Check,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,19 +11,41 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import PageHeader from "@/components/shared/PageHeader";
 import SectionCard from "@/components/shared/SectionCard";
 import { useVendors, useWarehouses, useItems, useCreatePurchaseOrder, useCreatePoLine } from "@/lib/hooks/useResources";
+import { useWorkOrders, useProjects, useCustomers, useCurrentMember } from "@/lib/hooks/useOps";
 import { useOrg } from "@/lib/org/OrgContext";
 import { formatCurrency } from "@/lib/format";
 import { useToast } from "@/components/ui/use-toast";
+import { cn } from "@/lib/utils";
+
+const JOB_MODES = [
+  { key: "work_order", label: "Work Order", icon: ClipboardList },
+  { key: "project", label: "Project", icon: FolderKanban },
+  { key: "general", label: "General expense", icon: Building2 },
+];
 
 export default function CreatePurchaseOrder() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { activeOrgId } = useOrg();
+  const [searchParams] = useSearchParams();
+
   const { data: vendors } = useVendors();
   const { data: warehouses } = useWarehouses();
   const { data: items } = useItems();
+  const { data: workOrders } = useWorkOrders();
+  const { data: projects } = useProjects();
+  const { data: customers } = useCustomers();
+  const { data: me } = useCurrentMember();
+
   const createPoMut = useCreatePurchaseOrder();
   const createLineMut = useCreatePoLine();
+
+  const requestedType = searchParams.get("jobType");
+  const [jobType, setJobType] = useState(() =>
+    ["work_order", "project", "general"].includes(requestedType) ? requestedType : "work_order"
+  );
+  const [jobId, setJobId] = useState(searchParams.get("jobId") || "");
+  const [jobSearch, setJobSearch] = useState("");
 
   const [form, setForm] = useState({
     vendorId: "", warehouseId: "", expectedDate: "",
@@ -32,16 +56,70 @@ export default function CreatePurchaseOrder() {
 
   const set = (field, value) => setForm((p) => ({ ...p, [field]: value }));
 
+  const customerNameFor = (customerId) =>
+    (customers || []).find((c) => c.id === customerId)?.name || "";
+
+  const jobOptions = useMemo(() => {
+    if (jobType === "project") {
+      return (projects || []).map((p) => ({
+        id: p.id,
+        number: p.projectNumber,
+        name: p.name,
+        customerName: customerNameFor(p.customerId),
+        status: p.status,
+      }));
+    }
+    if (jobType === "work_order") {
+      return (workOrders || []).map((w) => ({
+        id: w.id,
+        number: w.workOrderNumber,
+        name: w.title,
+        customerName: w.customerName,
+        status: w.status,
+        projectId: w.projectId,
+        projectName: w.projectName,
+      }));
+    }
+    return [];
+  }, [jobType, projects, workOrders, customers]);
+
+  const jobMatches = useMemo(() => {
+    const term = jobSearch.trim().toLowerCase();
+    if (!term) return jobOptions.slice(0, 8);
+    return jobOptions
+      .filter((j) =>
+        `${j.number || ""} ${j.name || ""} ${j.customerName || ""}`.toLowerCase().includes(term)
+      )
+      .slice(0, 15);
+  }, [jobOptions, jobSearch]);
+
+  const selectedJob = useMemo(
+    () => jobOptions.find((j) => j.id === jobId) || null,
+    [jobOptions, jobId]
+  );
+
+  const changeJobType = (type) => {
+    setJobType(type);
+    setJobId("");
+    setJobSearch("");
+  };
+
   const addLine = () => {
     setLines((p) => [...p, { itemId: "", quantity: 1, unitCost: 0, tempId: Date.now() }]);
   };
 
   const updateLine = (tempId, field, value) => {
-    setLines((p) => p.map((l) => l.tempId === tempId ? { ...l, [field]: value } : l));
+    setLines((p) => p.map((l) => (l.tempId === tempId ? { ...l, [field]: value } : l)));
     if (field === "itemId") {
       const item = items?.find((i) => i.id === value);
       if (item) {
-        setLines((p) => p.map((l) => l.tempId === tempId ? { ...l, unitCost: item.standardCost || 0, itemName: item.name, itemNumber: item.itemNumber, unitOfMeasure: item.unitOfMeasure } : l));
+        setLines((p) =>
+          p.map((l) =>
+            l.tempId === tempId
+              ? { ...l, unitCost: item.standardCost || 0, itemName: item.name, itemNumber: item.itemNumber, unitOfMeasure: item.unitOfMeasure }
+              : l
+          )
+        );
       }
     }
   };
@@ -52,6 +130,14 @@ export default function CreatePurchaseOrder() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (jobType !== "general" && !selectedJob) {
+      toast({
+        title: "Select a job",
+        description: "Purchase orders must be tied to a job number, or marked as a general expense.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!form.vendorId) {
       toast({ title: "Select a vendor", variant: "destructive" });
       return;
@@ -62,10 +148,24 @@ export default function CreatePurchaseOrder() {
     }
     const vendor = vendors?.find((v) => v.id === form.vendorId);
     const warehouse = warehouses?.find((w) => w.id === form.warehouseId);
+    const requesterName = me ? `${me.firstName || ""} ${me.lastName || ""}`.trim() : "";
 
     try {
       const po = await createPoMut.mutateAsync({
         organizationId: activeOrgId,
+        jobType,
+        jobNumber: selectedJob?.number || "GENERAL",
+        workOrderId: jobType === "work_order" ? selectedJob?.id : undefined,
+        workOrderNumber: jobType === "work_order" ? selectedJob?.number : undefined,
+        projectId:
+          jobType === "project" ? selectedJob?.id : selectedJob?.projectId || undefined,
+        projectNumber: jobType === "project" ? selectedJob?.number : undefined,
+        projectName: jobType === "project" ? selectedJob?.name : selectedJob?.projectName || undefined,
+        customerName: selectedJob?.customerName || undefined,
+        requestedByMembershipId: me?.id,
+        requestedByName: requesterName || undefined,
+        buyerMembershipId: me?.id,
+        buyerName: requesterName || undefined,
         vendorId: form.vendorId, vendorName: vendor?.name,
         warehouseId: form.warehouseId || undefined, warehouseName: warehouse?.name,
         status: "draft",
@@ -77,14 +177,14 @@ export default function CreatePurchaseOrder() {
         subtotal, grandTotal: subtotal,
       });
 
-      // Create all lines
+      let lineNumber = 1;
       for (const line of lines) {
         const item = items?.find((i) => i.id === line.itemId);
         if (!item) continue;
         await createLineMut.mutateAsync({
           organizationId: activeOrgId,
           poId: po.id, poNumber: po.poNumber,
-          lineNumber: 1,
+          lineNumber,
           itemId: item.id, itemNumber: item.itemNumber, itemName: item.name,
           itemDescription: item.description,
           quantity: Number(line.quantity), unitOfMeasure: item.unitOfMeasure,
@@ -92,9 +192,10 @@ export default function CreatePurchaseOrder() {
           lineTotal: Number(line.quantity) * Number(line.unitCost),
           expectedDate: form.expectedDate || undefined,
         });
+        lineNumber += 1;
       }
 
-      toast({ title: "Purchase order created", description: po.poNumber });
+      toast({ title: "Purchase order created", description: `${po.poNumber} · ${selectedJob?.number || "General"}` });
       navigate(`/purchase-orders/${po.id}`);
     } catch (err) {
       toast({ title: "Error creating PO", description: err.message, variant: "destructive" });
@@ -105,13 +206,85 @@ export default function CreatePurchaseOrder() {
     <div className="space-y-6">
       <PageHeader
         title="New Purchase Order"
-        description="Create a draft PO with line items."
+        description="Create a draft PO tied to a job number or a general company expense."
         icon={ClipboardList}
         breadcrumbs={[{ label: "Purchase Orders", to: "/purchase-orders" }, { label: "New" }]}
         actions={<Button variant="outline" onClick={() => navigate("/purchase-orders")}><ArrowLeft className="w-4 h-4" /> Cancel</Button>}
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        <SectionCard title="Job / Cost Assignment" description="Every PO is costed to a job or to general overhead.">
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              {JOB_MODES.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => changeJobType(key)}
+                  className={cn(
+                    "flex items-center justify-center gap-2 h-10 rounded-lg border text-xs font-medium transition-colors",
+                    jobType === key
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:bg-accent/50"
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
+            </div>
+
+            {jobType === "general" ? (
+              <p className="text-xs text-muted-foreground">
+                This purchase order will not be charged to a job. It posts to general company expense.
+              </p>
+            ) : selectedJob ? (
+              <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-sm font-medium text-primary">{selectedJob.number || "—"}</p>
+                  <p className="text-xs truncate">{selectedJob.name || "Untitled job"}</p>
+                  <p className="text-xs text-muted-foreground truncate">{selectedJob.customerName || "No customer"}</p>
+                </div>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setJobId("")}>Change</Button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    value={jobSearch}
+                    onChange={(e) => setJobSearch(e.target.value)}
+                    placeholder={jobType === "project" ? "Search project #, name, customer…" : "Search job #, title, customer…"}
+                    className="h-9 pl-8 text-sm"
+                  />
+                </div>
+                <div className="max-h-56 overflow-y-auto rounded-lg border border-border divide-y divide-border">
+                  {jobMatches.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+                      No matching {jobType === "project" ? "projects" : "work orders"}.
+                    </p>
+                  ) : (
+                    jobMatches.map((job) => (
+                      <button
+                        key={job.id}
+                        type="button"
+                        onClick={() => setJobId(job.id)}
+                        className="w-full text-left px-3 py-2.5 hover:bg-accent/50 transition-colors flex items-center gap-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-mono text-xs font-medium text-primary">{job.number || "—"}</p>
+                          <p className="text-sm truncate">{job.name || "Untitled"}</p>
+                          <p className="text-xs text-muted-foreground truncate">{job.customerName || "No customer"}</p>
+                        </div>
+                        {jobId === job.id && <Check className="w-4 h-4 text-primary" />}
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </SectionCard>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SectionCard title="Vendor & Warehouse" className="md:col-span-2">
             <div className="grid grid-cols-2 gap-3">

@@ -4,6 +4,7 @@
 
 import { base44 } from "@/api/base44Client";
 import { canTransitionPO, getCalibrationStatus } from "@/lib/ops/resourceConfig";
+import { reserveDocumentNumber } from "@/lib/numbering/numberingService";
 
 const { entities: E } = base44;
 
@@ -318,9 +319,16 @@ export async function getPurchaseOrder(id) {
   return E.PurchaseOrder.get(id);
 }
 export async function createPurchaseOrder(data) {
+  const poNumber =
+    data.poNumber ||
+    (await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "purchase_order",
+      memberId: data.requestedByMembershipId || data.buyerMembershipId || data.createdByMembershipId,
+    }));
   const po = await E.PurchaseOrder.create({
     ...data,
-    poNumber: data.poNumber || genPoNumber(),
+    poNumber,
   });
   await logAudit({
     organizationId: data.organizationId,

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   FileText, ArrowLeft, Plus, Trash2, Save, Send, CheckCircle, GitBranch, FileCheck,
@@ -46,26 +47,74 @@ export default function EstimateDetail() {
   const reviseMut = useReviseEstimate();
 
   const [showLineForm, setShowLineForm] = useState(false);
-  const [newLine, setNewLine] = useState({ lineType: "labor", description: "", quantity: 1, unit: "each", unitCost: 0, unitPrice: 0 });
+  const [newLine, setNewLine] = useState({ lineType: "labor", description: "", quantity: 1, unit: "each", unitCost: 0, unitPrice: 0, markupPercent: 0 });
+  const [taxRate, setTaxRate] = useState(0);
 
   const isImmutable = estimate?.isImmutable || estimate?.status === "accepted" || estimate?.status === "converted" || estimate?.status === "superseded";
+
+  // Derive the effective tax rate from the stored estimate so edits stay in sync.
+  useEffect(() => {
+    if (!estimate) return;
+    const taxable = Number(estimate.subtotal || 0) - Number(estimate.discountAmount || 0);
+    setTaxRate(taxable > 0 ? Number(((Number(estimate.taxAmount || 0) / taxable) * 100).toFixed(2)) : 0);
+  }, [estimate?.id, estimate?.subtotal, estimate?.taxAmount]);
 
   if (isLoading) return <FullPageLoader label="Loading estimate..." />;
   if (error) return <ErrorState message={error.message} onRetry={() => navigate("/financial/estimates")} />;
   if (!estimate) return <ErrorState message="Estimate not found" onRetry={() => navigate("/financial/estimates")} />;
 
+  // Roll line pricing, cost, discount, tax, and margin into estimate totals.
+  function totalsFromLines(lineRows, rate = taxRate) {
+    const subtotal = lineRows.reduce((s, l) => s + Number(l.extendedPrice || 0), 0);
+    const cost = lineRows.reduce((s, l) => s + Number(l.extendedCost || 0), 0);
+    const discount = Number(estimate?.discountAmount || 0);
+    const taxable = Math.max(subtotal - discount, 0);
+    const taxAmount = Math.round(taxable * (Number(rate) || 0)) / 100;
+    const total = Math.round((taxable + taxAmount) * 100) / 100;
+    const expectedProfit = Math.round((total - cost) * 100) / 100;
+    const expectedMarginPercent = total > 0 ? Math.round((expectedProfit / total) * 1000) / 10 : 0;
+    return { subtotal, taxAmount, total, estimatedCost: cost, expectedProfit, expectedMarginPercent };
+  }
+
   async function handleAddLine(e) {
     e.preventDefault();
-    await createLineMut.mutateAsync({
-      organizationId: activeOrgId, estimateId: id,
+    const quantity = Number(newLine.quantity) || 0;
+    const unitCost = Number(newLine.unitCost) || 0;
+    const unitPrice = Number(newLine.unitPrice) || 0;
+    const line = {
       ...newLine,
-      quantity: Number(newLine.quantity),
-      unitCost: Number(newLine.unitCost),
-      unitPrice: Number(newLine.unitPrice),
+      quantity,
+      unitCost,
+      unitPrice,
+      markupPercent: Number(newLine.markupPercent) || 0,
+      extendedCost: quantity * unitCost,
+      extendedPrice: quantity * unitPrice,
+    };
+    await createLineMut.mutateAsync({ organizationId: activeOrgId, estimateId: id, ...line });
+    await updateEstimateMut.mutateAsync({
+      id,
+      data: { organizationId: activeOrgId, ...totalsFromLines([...(lines || []), line]) },
     });
-    setNewLine({ lineType: "labor", description: "", quantity: 1, unit: "each", unitCost: 0, unitPrice: 0 });
+    setNewLine({ lineType: "labor", description: "", quantity: 1, unit: "each", unitCost: 0, unitPrice: 0, markupPercent: 0 });
     setShowLineForm(false);
-    toast({ title: "Line added" });
+    toast({ title: "Line added", description: "Estimate totals recalculated" });
+  }
+
+  async function handleDeleteLine(line) {
+    await deleteLineMut.mutateAsync(line.id);
+    await updateEstimateMut.mutateAsync({
+      id,
+      data: { organizationId: activeOrgId, ...totalsFromLines((lines || []).filter((l) => l.id !== line.id)) },
+    });
+    toast({ title: "Line removed", description: "Estimate totals recalculated" });
+  }
+
+  async function handleTaxRateCommit() {
+    await updateEstimateMut.mutateAsync({
+      id,
+      data: { organizationId: activeOrgId, ...totalsFromLines(lines || []) },
+    });
+    toast({ title: "Tax and totals recalculated" });
   }
 
   async function handleApproveForSending() {
@@ -96,8 +145,18 @@ export default function EstimateDetail() {
     { key: "unit", label: "Unit" },
     { key: "unitCost", label: "Cost", render: (r) => formatCurrency(r.unitCost), align: "right" },
     { key: "unitPrice", label: "Price", render: (r) => formatCurrency(r.unitPrice), align: "right" },
+    {
+      key: "margin",
+      label: "Margin",
+      align: "right",
+      render: (r) => {
+        const price = Number(r.unitPrice) || 0;
+        const cost = Number(r.unitCost) || 0;
+        return price > 0 ? `${(((price - cost) / price) * 100).toFixed(1)}%` : "—";
+      },
+    },
     { key: "extendedPrice", label: "Ext. Price", render: (r) => formatCurrency(r.extendedPrice), align: "right" },
-    !isImmutable ? { key: "actions", label: "", render: (r) => <button onClick={() => deleteLineMut.mutate(r.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button> } : null,
+    !isImmutable ? { key: "actions", label: "", render: (r) => <button onClick={() => handleDeleteLine(r)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button> } : null,
   ].filter(Boolean);
 
   return (
@@ -139,11 +198,20 @@ export default function EstimateDetail() {
         <TabsContent value="lines" className="space-y-4">
           {!isImmutable && showLineForm && (
             <SectionCard title="Add Line">
-              <form onSubmit={handleAddLine} className="grid grid-cols-1 md:grid-cols-7 gap-3 items-end">
+              <form onSubmit={handleAddLine} className="grid grid-cols-1 md:grid-cols-8 gap-3 items-end">
                 <div><Label>Type</Label><select className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" value={newLine.lineType} onChange={(e) => setNewLine({ ...newLine, lineType: e.target.value })}>{Object.entries(ESTIMATE_LINE_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
                 <div className="md:col-span-2"><Label>Description</Label><Input value={newLine.description} onChange={(e) => setNewLine({ ...newLine, description: e.target.value })} required /></div>
                 <div><Label>Qty</Label><Input type="number" step="any" value={newLine.quantity} onChange={(e) => setNewLine({ ...newLine, quantity: e.target.value })} /></div>
-                <div><Label>Unit Cost</Label><Input type="number" step="any" value={newLine.unitCost} onChange={(e) => setNewLine({ ...newLine, unitCost: e.target.value })} /></div>
+                <div><Label>Unit Cost</Label><Input type="number" step="any" value={newLine.unitCost} onChange={(e) => {
+                  const cost = e.target.value;
+                  const price = (Number(cost) || 0) * (1 + (Number(newLine.markupPercent) || 0) / 100);
+                  setNewLine({ ...newLine, unitCost: cost, unitPrice: Math.round(price * 100) / 100 });
+                }} /></div>
+                <div><Label>Markup %</Label><Input type="number" step="any" value={newLine.markupPercent} onChange={(e) => {
+                  const markup = e.target.value;
+                  const price = (Number(newLine.unitCost) || 0) * (1 + (Number(markup) || 0) / 100);
+                  setNewLine({ ...newLine, markupPercent: markup, unitPrice: Math.round(price * 100) / 100 });
+                }} /></div>
                 <div><Label>Unit Price</Label><Input type="number" step="any" value={newLine.unitPrice} onChange={(e) => setNewLine({ ...newLine, unitPrice: e.target.value })} /></div>
                 <div className="flex gap-2"><Button type="submit" size="sm"><Plus className="w-4 h-4" /></Button><Button type="button" size="sm" variant="outline" onClick={() => setShowLineForm(false)}>Cancel</Button></div>
               </form>
@@ -160,6 +228,19 @@ export default function EstimateDetail() {
             <div className="wt-surface p-4 w-64 space-y-1.5 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{formatCurrency(estimate.subtotal)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Discount</span><span>-{formatCurrency(estimate.discountAmount)}</span></div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Tax rate %</span>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={taxRate}
+                  disabled={isImmutable}
+                  onChange={(e) => setTaxRate(e.target.value)}
+                  onBlur={handleTaxRateCommit}
+                  className="h-7 w-20 text-right text-xs"
+                />
+              </div>
               <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span>{formatCurrency(estimate.taxAmount)}</span></div>
               <div className="flex justify-between font-semibold border-t border-border pt-1.5"><span>Total</span><span>{formatCurrency(estimate.total)}</span></div>
               <div className="flex justify-between text-xs text-muted-foreground"><span>Est. Cost</span><span>{formatCurrency(estimate.estimatedCost)}</span></div>

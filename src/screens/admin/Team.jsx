@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { UserPlus, UsersRound, MoreHorizontal, Mail, Trash2 } from "lucide-react";
+import { UserPlus, UsersRound, MoreHorizontal, Mail, Trash2, ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -22,7 +23,8 @@ import EmptyState from "@/components/shared/EmptyState";
 import { useAsyncData } from "@/lib/hooks/useAsyncData";
 import { DEMO_TEAM } from "@/lib/data/demoData";
 import { SYSTEM_ROLES } from "@/lib/permissions";
-import { relativeTime } from "@/lib/format";
+import { relativeTime, formatCurrency } from "@/lib/format";
+import { useOrg } from "@/lib/org/OrgContext";
 import { toast } from "@/components/ui/use-toast";
 
 export default function Team() {
@@ -31,6 +33,7 @@ export default function Team() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const { data: team, isLoading } = useAsyncData(async () => DEMO_TEAM);
+  const { seats } = useOrg();
 
   const filtered = useMemo(() => {
     if (!team) return [];
@@ -85,8 +88,32 @@ export default function Team() {
         title="Team"
         description="Manage members, roles, and invitations across your organization."
         icon={UsersRound}
-        actions={<Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-3.5 h-3.5 mr-1" /> Invite member</Button>}
+        actions={
+          seats.canAddSeat ? (
+            <Button size="sm" onClick={() => setInviteOpen(true)}><UserPlus className="w-3.5 h-3.5 mr-1" /> Invite member</Button>
+          ) : (
+            <Button asChild size="sm"><Link to="/admin/subscription"><ArrowUpRight className="w-3.5 h-3.5 mr-1" /> Upgrade for more seats</Link></Button>
+          )
+        }
       />
+
+      {!seats.plan.scalableSeats && seats.atCapacity && (
+        <div className="wt-surface p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-warning/40 bg-warning/5">
+          <p className="text-xs text-foreground/90">
+            <span className="font-medium">{seats.plan.name}</span> includes {seats.includedUsers} users and all seats are in use ({seats.activeUsers} active). Upgrade your plan to invite more users.
+          </p>
+          <Button asChild size="sm" variant="outline" className="shrink-0"><Link to="/admin/subscription">View plans</Link></Button>
+        </div>
+      )}
+
+      {seats.plan.scalableSeats && (
+        <div className="wt-surface p-3 border-border bg-muted/20">
+          <p className="text-xs text-foreground/90">
+            <span className="font-medium">{seats.plan.name}</span> includes {seats.includedUsers} users. Additional users are billed at {formatCurrency(seats.plan.additionalUserPrice)}/user/month
+            {seats.additionalUsers > 0 && ` — ${seats.additionalUsers} additional user${seats.additionalUsers === 1 ? "" : "s"} currently billed at ${formatCurrency(seats.additionalUserCost)}/month`}.
+          </p>
+        </div>
+      )}
 
       <SectionCard noBodyPadding>
         <div className="flex flex-col sm:flex-row gap-2 p-3 border-b border-border">
@@ -116,12 +143,12 @@ export default function Team() {
         />
       </SectionCard>
 
-      <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} seats={seats} />
     </div>
   );
 }
 
-function InviteMemberDialog({ open, onOpenChange }) {
+function InviteMemberDialog({ open, onOpenChange, seats }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -131,6 +158,14 @@ function InviteMemberDialog({ open, onOpenChange }) {
 
   const submit = (e) => {
     e.preventDefault();
+    if (!seats.canAddSeat) {
+      toast({
+        title: "Seat limit reached",
+        description: `${seats.plan.name} includes ${seats.includedUsers} users. Upgrade your plan to invite more.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setLoading(true);
     // Future: base44.users.inviteUser(email, role) + persist Membership entity.
     setTimeout(() => {
@@ -146,7 +181,12 @@ function InviteMemberDialog({ open, onOpenChange }) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Invite team member</DialogTitle>
-          <DialogDescription>Send an invitation to join your organization.</DialogDescription>
+          <DialogDescription>
+            Send an invitation to join your organization.{" "}
+            {seats.plan.scalableSeats
+              ? `${seats.plan.name} includes ${seats.includedUsers} users — additional users billed at ${formatCurrency(seats.plan.additionalUserPrice)}/user/month.`
+              : `${seats.availableSeats} of ${seats.includedUsers} included seats available.`}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">

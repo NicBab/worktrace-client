@@ -22,11 +22,27 @@ export default function PurchaseOrders() {
   const filtered = useMemo(() => {
     if (!pos) return [];
     const q = search.toLowerCase();
-    return pos.filter((p) => !q || p.poNumber?.toLowerCase().includes(q) || p.vendorName?.toLowerCase().includes(q));
+    return pos.filter((p) => !q ||
+      p.poNumber?.toLowerCase().includes(q) ||
+      p.vendorName?.toLowerCase().includes(q) ||
+      p.jobNumber?.toLowerCase().includes(q) ||
+      p.workOrderNumber?.toLowerCase().includes(q) ||
+      p.projectNumber?.toLowerCase().includes(q) ||
+      p.customerName?.toLowerCase().includes(q));
   }, [pos, search]);
 
   const columns = [
     { key: "poNumber", header: "PO #", render: (row) => <span className="font-mono text-xs font-medium">{row.poNumber}</span> },
+    {
+      key: "jobNumber",
+      header: "Job",
+      render: (row) =>
+        row.jobType === "general" || (!row.jobNumber && !row.workOrderNumber && !row.projectNumber) ? (
+          <span className="text-xs text-muted-foreground">General</span>
+        ) : (
+          <span className="font-mono text-xs text-primary">{row.jobNumber || row.workOrderNumber || row.projectNumber}</span>
+        ),
+    },
     { key: "vendorName", header: "Vendor", render: (row) => <span className="font-medium">{row.vendorName || "—"}</span> },
     { key: "warehouseName", header: "Warehouse", render: (row) => row.warehouseName || "—" },
     { key: "expectedDate", header: "Expected", render: (row) => row.expectedDate ? formatDate(row.expectedDate) : "—" },

@@ -8,6 +8,7 @@ import {
   riskScore, riskBand, isJsaImmutable, isDlrImmutable,
 } from "@/lib/ops/fieldConfig";
 import { logAudit, notify } from "@/lib/services/opsService";
+import { reserveDocumentNumber } from "@/lib/numbering/numberingService";
 
 const { entities: E } = base44;
 
@@ -80,9 +81,14 @@ export async function getJsa(id) {
 }
 
 export async function createJsa(data) {
-  // Generate org-unique JSA number
-  const existing = await E.JobSafetyAnalysis.filter({ organizationId: data.organizationId }, "-created_date", 500);
-  const jsaNumber = generateJsaNumber(existing.map((j) => j.jsaNumber));
+  // Reserve the next JSA number from the numbering convention (org or employee)
+  const jsaNumber =
+    data.jsaNumber ||
+    (await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "jsa",
+      memberId: data.createdByMembershipId,
+    }));
   const payload = {
     ...data,
     jsaNumber,
@@ -391,8 +397,14 @@ export async function getDlr(id) {
 }
 
 export async function createDlr(data) {
-  const existing = await E.DailyLaborReport.filter({ organizationId: data.organizationId }, "-created_date", 500);
-  const dlrNumber = generateDlrNumber(existing.map((d) => d.dlrNumber));
+  // Reserve the next DLR number from the numbering convention (org or employee)
+  const dlrNumber =
+    data.dlrNumber ||
+    (await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "dlr",
+      memberId: data.createdByMembershipId,
+    }));
   const payload = {
     ...data,
     dlrNumber,

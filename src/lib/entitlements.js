@@ -5,24 +5,30 @@ export const PLANS = [
   {
     key: "starter",
     name: "Starter",
-    price: 79,
+    price: 99,
+    includedUsers: 2,
+    additionalUserPrice: 0,
+    scalableSeats: false,
     description: "For small crews getting started with digital field tracking.",
     features: [
-      "Up to 10 users",
+      "2 users included",
       "Work Orders & Dispatch",
       "Daily Labor Reports",
       "1 organization",
       "Email support",
     ],
-    limits: { users: 10, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "customers", "projects", "crews", "basicDispatch"] },
+    limits: { users: 2, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "customers", "projects", "crews", "basicDispatch"] },
   },
   {
     key: "business",
     name: "Business",
-    price: 149,
+    price: 189,
+    includedUsers: 5,
+    additionalUserPrice: 0,
+    scalableSeats: false,
     description: "For growing field-service teams that need safety and reporting.",
     features: [
-      "Up to 35 users",
+      "5 users included",
       "Everything in Starter",
       "Job Safety Analysis",
       "Inventory & Assets",
@@ -30,15 +36,18 @@ export const PLANS = [
       "Skills-based assignment",
       "Priority support",
     ],
-    limits: { users: 35, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "safety", "inventory", "assets", "warehouses", "vendors", "purchasing", "fleet", "maintenance", "calibration", "tools", "portal", "customers", "projects", "crews", "basicDispatch", "advancedDispatchViews", "skillsBasedAssignment", "basicEstimates", "basicInvoicing", "paymentTracking", "financialDashboards"] },
+    limits: { users: 5, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "safety", "inventory", "assets", "warehouses", "vendors", "purchasing", "fleet", "maintenance", "calibration", "tools", "portal", "customers", "projects", "crews", "basicDispatch", "advancedDispatchViews", "skillsBasedAssignment", "basicEstimates", "basicInvoicing", "paymentTracking", "financialDashboards"] },
   },
   {
     key: "professional",
-    name: "Professional",
+    name: "Pro",
     price: 299,
+    includedUsers: 10,
+    additionalUserPrice: 0,
+    scalableSeats: false,
     description: "For established contractors needing billing and analytics.",
     features: [
-      "Up to 100 users",
+      "10 users included",
       "Everything in Business",
       "Billing & Invoicing",
       "Advanced Analytics",
@@ -47,16 +56,20 @@ export const PLANS = [
       "Certification enforcement",
       "Dedicated success manager",
     ],
-    limits: { users: 100, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "safety", "inventory", "assets", "warehouses", "vendors", "purchasing", "fleet", "maintenance", "calibration", "tools", "portal", "billing", "analytics", "documents", "customers", "projects", "crews", "basicDispatch", "advancedDispatchViews", "skillsBasedAssignment", "certificationEnforcement", "customWorkOrderTypes", "basicEstimates", "estimateApprovals", "customerEstimateAcceptance", "changeOrders", "basicInvoicing", "advancedBillingMethods", "jobCosting", "progressBilling", "retainage", "creditMemos", "paymentTracking", "financialDashboards", "quickBooksIntegration", "advancedRateBooks", "multiCurrency"] },
+    limits: { users: 10, organizations: 1, modules: ["work_orders", "dispatch", "dlr", "safety", "inventory", "assets", "warehouses", "vendors", "purchasing", "fleet", "maintenance", "calibration", "tools", "portal", "billing", "analytics", "documents", "customers", "projects", "crews", "basicDispatch", "advancedDispatchViews", "skillsBasedAssignment", "certificationEnforcement", "customWorkOrderTypes", "basicEstimates", "estimateApprovals", "customerEstimateAcceptance", "changeOrders", "basicInvoicing", "advancedBillingMethods", "jobCosting", "progressBilling", "retainage", "creditMemos", "paymentTracking", "financialDashboards", "quickBooksIntegration", "advancedRateBooks", "multiCurrency"] },
   },
   {
     key: "enterprise",
     name: "Enterprise",
-    price: 399,
+    price: 499,
+    includedUsers: 15,
+    additionalUserPrice: 15,
+    scalableSeats: true,
     description: "For large organizations with multi-region and compliance needs.",
     features: [
-      "Unlimited users",
-      "Everything in Professional",
+      "15 users included",
+      "Additional users $15/user/month",
+      "Everything in Pro",
       "AI Copilot",
       "Multi-region dispatch",
       "Live location tracking",
@@ -123,6 +136,35 @@ export const ENTITLED_FEATURES = {
 
 export function planByKey(key) {
   return PLANS.find((p) => p.key === key) || PLANS[0];
+}
+
+// Per-seat billing summary for a plan given the number of active users.
+// Starter/Business/Pro include a fixed number of users; Enterprise scales and
+// bills every user above its included seats at additionalUserPrice.
+export function seatSummary(planKey, activeUsers = 0) {
+  const plan = planByKey(planKey);
+  const includedUsers = plan.includedUsers;
+  const additionalUsers = Math.max(0, activeUsers - includedUsers);
+  const billableExtra = plan.scalableSeats ? additionalUsers : 0;
+  const additionalUserCost = billableExtra * (plan.additionalUserPrice || 0);
+  return {
+    plan,
+    includedUsers,
+    activeUsers,
+    availableSeats: Math.max(0, includedUsers - activeUsers),
+    additionalUsers: billableExtra,
+    additionalUserCost,
+    monthlyTotal: plan.price + additionalUserCost,
+    atCapacity: activeUsers >= includedUsers,
+    overage: !plan.scalableSeats && additionalUsers > 0,
+    canAddSeat: plan.scalableSeats || activeUsers < includedUsers,
+  };
+}
+
+// A plan can host the current headcount only if it includes enough users or scales.
+export function planFitsHeadcount(planKey, activeUsers = 0) {
+  const plan = planByKey(planKey);
+  return plan.scalableSeats || activeUsers <= plan.includedUsers;
 }
 
 // Centralized development override. When enabled, all entitlement checks pass

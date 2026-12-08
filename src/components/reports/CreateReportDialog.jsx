@@ -35,6 +35,7 @@ export default function CreateReportDialog({
   reportType = "dlr",
   defaultMode = "work_order",
   defaultJobId = "",
+  member = null,
 }) {
   const meta = REPORT_META[reportType] || REPORT_META.dlr;
 
@@ -46,6 +47,7 @@ export default function CreateReportDialog({
           meta={meta}
           defaultMode={defaultMode}
           defaultJobId={defaultJobId}
+          member={member}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
@@ -53,7 +55,7 @@ export default function CreateReportDialog({
   );
 }
 
-function ReportPicker({ reportType, meta, defaultMode, defaultJobId, onClose }) {
+function ReportPicker({ reportType, meta, defaultMode, defaultJobId, onClose, member }) {
   const navigate = useNavigate();
   const Icon = meta.icon;
 
@@ -61,6 +63,7 @@ function ReportPicker({ reportType, meta, defaultMode, defaultJobId, onClose }) 
   const { data: projects } = useProjects();
   const { data: customers } = useCustomers();
   const { data: me } = useCurrentMember();
+  const actingMember = member || me;
   const { data: dlrs } = useDlrs();
   const { data: jsas } = useJsas();
   const createDlr = useCreateDlr();
@@ -119,7 +122,7 @@ function ReportPicker({ reportType, meta, defaultMode, defaultJobId, onClose }) 
 
     const payload = buildReportPayload(selected, {
       reportType,
-      member: me,
+      member: actingMember,
       workDate,
       reportSequence: reportType === "dlr" ? nextReportSequence(dlrs, selected, workDate) : undefined,
     });

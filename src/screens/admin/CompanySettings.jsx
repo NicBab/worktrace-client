@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Settings, Building2, Globe, Palette, SlidersHorizontal, Bell, Save, Upload, Loader2 } from "lucide-react";
+import { Settings, Building2, Globe, Palette, SlidersHorizontal, Bell, Save, Upload, Loader2, Hash, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import PageHeader from "@/components/shared/PageHeader";
 import SectionCard from "@/components/shared/SectionCard";
+import NumberingSettingsTab from "@/components/settings/NumberingSettingsTab";
+import SubscriptionSettingsTab from "@/components/settings/SubscriptionSettingsTab";
 import { useOrg } from "@/lib/org/OrgContext";
 import { base44 } from "@/api/base44Client";
 import { toast } from "@/components/ui/use-toast";
@@ -67,6 +69,8 @@ export default function CompanySettings() {
           <TabsTrigger value="regional" className="text-xs gap-1.5"><Globe className="w-3.5 h-3.5" /> Regional</TabsTrigger>
           <TabsTrigger value="branding" className="text-xs gap-1.5"><Palette className="w-3.5 h-3.5" /> Branding</TabsTrigger>
           <TabsTrigger value="operational" className="text-xs gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5" /> Operational</TabsTrigger>
+          <TabsTrigger value="numbering" className="text-xs gap-1.5"><Hash className="w-3.5 h-3.5" /> Numbering</TabsTrigger>
+          <TabsTrigger value="subscription" className="text-xs gap-1.5"><CreditCard className="w-3.5 h-3.5" /> Subscription</TabsTrigger>
           <TabsTrigger value="notifications" className="text-xs gap-1.5"><Bell className="w-3.5 h-3.5" /> Notifications</TabsTrigger>
         </TabsList>
 
@@ -170,6 +174,14 @@ export default function CompanySettings() {
               </div>
             </div>
           </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="numbering" className="mt-4">
+          <NumberingSettingsTab />
+        </TabsContent>
+
+        <TabsContent value="subscription" className="mt-4">
+          <SubscriptionSettingsTab />
         </TabsContent>
 
         <TabsContent value="notifications" className="mt-4">

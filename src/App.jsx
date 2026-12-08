@@ -56,6 +56,14 @@ import MobileReports from '@/screens/mobile/MobileReports';
 import MobileSyncCenter from '@/screens/mobile/MobileSyncCenter';
 import MobileMore from '@/screens/mobile/MobileMore';
 import MobileStorage from '@/screens/mobile/MobileStorage';
+// Employee portal
+import EmployeeLayout from '@/screens/employee/EmployeeLayout';
+import EmployeeHome from '@/screens/employee/EmployeeHome';
+import EmployeeWork from '@/screens/employee/EmployeeWork';
+import EmployeeReports from '@/screens/employee/EmployeeReports';
+import EmployeeExpenses from '@/screens/employee/EmployeeExpenses';
+import EmployeeTools from '@/screens/employee/EmployeeTools';
+import EmployeePay from '@/screens/employee/EmployeePay';
 import ExecutiveDashboard from '@/screens/analytics/ExecutiveDashboard';
 import OperationsDashboard from '@/screens/analytics/OperationsDashboard';
 import ProjectAnalytics from '@/screens/analytics/ProjectAnalytics';
@@ -310,6 +318,16 @@ const AuthenticatedApp = () => {
             <Route path="/portal/approvals" element={<PortalApprovals />} />
             <Route path="/portal/messages" element={<PortalMessages />} />
             <Route path="/portal/profile" element={<PortalProfile />} />
+          </Route>
+
+          {/* Employee portal — role-gated field workspace */}
+          <Route element={<EmployeeLayout />}>
+            <Route path="/employee" element={<EmployeeHome />} />
+            <Route path="/employee/work" element={<EmployeeWork />} />
+            <Route path="/employee/reports" element={<EmployeeReports />} />
+            <Route path="/employee/expenses" element={<EmployeeExpenses />} />
+            <Route path="/employee/tools" element={<EmployeeTools />} />
+            <Route path="/employee/pay" element={<EmployeePay />} />
           </Route>
 
           {/* Mobile field workspace — dedicated bottom-nav layout */}

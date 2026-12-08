@@ -3,7 +3,7 @@
 // This is the single source of truth for operational data access; UI uses hooks, never the SDK directly.
 
 import { base44 } from "@/api/base44Client";
-import { generateWorkOrderNumber } from "@/lib/ops/workOrderNumbering";
+import { reserveDocumentNumber } from "@/lib/numbering/numberingService";
 import { canTransition, REASON_REQUIRED_STATUSES, jsaGateBlocksInProgress } from "@/lib/ops/workOrderConfig";
 
 const { entities: E } = base44;
@@ -59,7 +59,13 @@ export async function getProject(id) {
   return E.Project.get(id);
 }
 export async function createProject(data) {
-  return E.Project.create(data);
+  const projectNumber =
+    data.projectNumber ||
+    (await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "project",
+    }));
+  return E.Project.create({ ...data, projectNumber });
 }
 export async function updateProject(id, data) {
   return E.Project.update(id, data);
@@ -93,10 +99,13 @@ export async function getWorkOrder(id) {
 }
 
 export async function createWorkOrder(data) {
-  // Generate org-unique work order number
-  const existing = await E.WorkOrder.filter({ organizationId: data.organizationId }, "-created_date", 500);
-  const existingNumbers = existing.map((w) => w.workOrderNumber).filter(Boolean);
-  const workOrderNumber = generateWorkOrderNumber(existingNumbers);
+  // Reserve the next work order number from the numbering convention
+  const workOrderNumber =
+    data.workOrderNumber ||
+    (await reserveDocumentNumber({
+      organizationId: data.organizationId,
+      documentType: "work_order",
+    }));
   const payload = {
     ...data,
     workOrderNumber,

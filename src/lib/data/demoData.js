@@ -136,7 +136,7 @@ export const DEMO_AUDIT = [
   { id: "a-3", userName: "Tomás García", action: "approved", module: "safety", entityType: "JSA", entityId: "JSA-204", createdAt: "2026-07-25T08:30:00Z", ipAddress: "10.4.2.18", device: "Mobile · iOS", metadata: "JSA approved for Baylor Medical Center" },
   { id: "a-4", userName: "Jake Sullivan", action: "created", module: "dlr", entityType: "DailyLaborReport", entityId: "DLR-771", createdAt: "2026-07-25T08:12:00Z", ipAddress: "10.4.2.22", device: "Mobile · Android", metadata: "DLR for WO-1042" },
   { id: "a-5", userName: "Sarah Chen", action: "invited", module: "team", entityType: "Membership", entityId: "u-11", createdAt: "2026-07-24T10:58:00Z", ipAddress: "73.142.18.4", device: "Chrome · macOS", metadata: "Invited eli.carter@meridianmech.com as Technician" },
-  { id: "a-6", userName: "Daniel Reyes", action: "changed", module: "subscription", entityType: "Organization", entityId: "org-1", createdAt: "2026-07-22T14:20:00Z", ipAddress: "73.142.18.4", device: "Chrome · macOS", metadata: "Upgraded from Business to Professional" },
+  { id: "a-6", userName: "Daniel Reyes", action: "changed", module: "subscription", entityType: "Organization", entityId: "org-1", createdAt: "2026-07-22T14:20:00Z", ipAddress: "73.142.18.4", device: "Chrome · macOS", metadata: "Upgraded from Business to Pro" },
   { id: "a-7", userName: "Hannah Brooks", action: "generated", module: "billing", entityType: "Invoice", entityId: "INV-2026-0418", createdAt: "2026-07-24T16:55:00Z", ipAddress: "73.142.18.4", device: "Chrome · macOS", metadata: "$14,250 → Trinity Industries" },
 ];
 

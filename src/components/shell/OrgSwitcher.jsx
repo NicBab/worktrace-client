@@ -5,6 +5,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOrg } from "@/lib/org/OrgContext";
+import { planByKey } from "@/lib/entitlements";
 import { cn } from "@/lib/utils";
 
 export default function OrgSwitcher({ className }) {
@@ -20,7 +21,7 @@ export default function OrgSwitcher({ className }) {
           </div>
           <div className="min-w-0 flex-1 text-left">
             <p className="text-sm font-medium truncate leading-none">{activeOrg.name}</p>
-            <p className="text-[10px] text-muted-foreground capitalize mt-0.5">{activeOrg.subscriptionPlan} plan</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{planByKey(activeOrg.subscriptionPlan).name} plan</p>
           </div>
           <ChevronsUpDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         </Button>

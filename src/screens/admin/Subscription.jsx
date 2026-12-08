@@ -1,18 +1,21 @@
-import React from "react";
-import { CreditCard, Check, Download, Sparkles, ArrowUpRight } from "lucide-react";
+import React, { useState } from "react";
+import { CreditCard, Download, Sparkles, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import PageHeader from "@/components/shared/PageHeader";
 import SectionCard from "@/components/shared/SectionCard";
+import SubscriptionSummary from "@/components/subscription/SubscriptionSummary";
+import PlanCard from "@/components/subscription/PlanCard";
+import PlanChangeDialog from "@/components/subscription/PlanChangeDialog";
 import { useOrg } from "@/lib/org/OrgContext";
-import { PLANS, planByKey } from "@/lib/entitlements";
+import { PLANS } from "@/lib/entitlements";
 import { formatCurrency } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
 
 export default function Subscription() {
-  const { activeOrg } = useOrg();
-  const current = planByKey(activeOrg.subscriptionPlan);
+  const { activeOrg, seats, activeUserCount } = useOrg();
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const current = seats.plan;
   const isTrialing = activeOrg.status === "trialing";
 
   return (
@@ -20,7 +23,7 @@ export default function Subscription() {
       <PageHeader
         breadcrumbs={[{ label: "Administration" }, { label: "Subscription" }]}
         title="Subscription"
-        description="Manage your plan, billing, and feature entitlements."
+        description="Manage your plan, seats, billing, and feature entitlements."
         icon={CreditCard}
       />
 
@@ -37,7 +40,9 @@ export default function Subscription() {
                 {isTrialing && <Badge className="bg-violet-500/15 text-violet-300 border-violet-500/30">Trial</Badge>}
                 <Badge variant="outline" className="capitalize">{activeOrg.status}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground mt-0.5">{formatCurrency(current.price)}/month · {current.description}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {formatCurrency(current.price)}/month · {current.includedUsers} users included · {current.description}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -48,41 +53,29 @@ export default function Subscription() {
               </div>
             )}
             <Button variant="outline" size="sm" onClick={() => toast({ title: "Contact support", description: "To cancel your subscription, please contact Base44 support." })}>Cancel</Button>
-            <Button size="sm" className="gap-1" onClick={() => document.getElementById("available-plans")?.scrollIntoView({ behavior: "smooth" })}>Upgrade <ArrowUpRight className="w-3.5 h-3.5" /></Button>
+            <Button size="sm" className="gap-1" onClick={() => document.getElementById("available-plans")?.scrollIntoView({ behavior: "smooth" })}>Change plan <ArrowUpRight className="w-3.5 h-3.5" /></Button>
           </div>
         </div>
       </SectionCard>
 
+      {/* Seats and cost */}
+      <SectionCard title="Subscription & seats" description="Included users, active users, additional charges, and total monthly cost.">
+        <SubscriptionSummary seats={seats} />
+      </SectionCard>
+
       {/* Plans */}
       <div id="available-plans">
-        <h2 className="text-sm font-medium mb-3">Available plans</h2>
+        <h2 className="text-sm font-medium mb-3">Plan comparison</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          {PLANS.map((plan) => {
-            const isCurrent = plan.key === current.key;
-            return (
-              <div key={plan.key} className={cn("wt-surface p-5 flex flex-col", isCurrent && "ring-1 ring-primary")}>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">{plan.name}</h3>
-                  {isCurrent && <Badge className="bg-primary/15 text-primary">Current</Badge>}
-                </div>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-2xl font-semibold tracking-tight">{formatCurrency(plan.price)}</span>
-                  <span className="text-xs text-muted-foreground">/mo</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-2 min-h-[32px]">{plan.description}</p>
-                <ul className="mt-4 space-y-2 flex-1">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-xs text-foreground/90">
-                      <Check className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Button variant={isCurrent ? "outline" : "default"} size="sm" className="mt-5 w-full" disabled={isCurrent} onClick={() => toast({ title: "Contact support", description: `To ${plan.price > current.price ? "upgrade to" : "switch to"} ${plan.name}, please contact Base44 support.` })}>
-                  {isCurrent ? "Current plan" : plan.price > current.price ? "Upgrade" : "Switch"}
-                </Button>
-              </div>
-            );
-          })}
+          {PLANS.map((plan) => (
+            <PlanCard
+              key={plan.key}
+              plan={plan}
+              current={current}
+              activeUserCount={activeUserCount}
+              onSelect={setSelectedPlan}
+            />
+          ))}
         </div>
       </div>
 
@@ -91,25 +84,39 @@ export default function Subscription() {
         <SectionCard title="Usage summary">
           <div className="space-y-3">
             {[
-              { label: "Active users", used: 12, total: current.limits.users === Infinity ? 100 : current.limits.users },
+              {
+                label: "Active users",
+                used: activeUserCount,
+                total: current.includedUsers,
+                scalable: current.scalableSeats,
+              },
               { label: "Work orders this month", used: 142, total: 500 },
               { label: "Storage", used: 4.2, total: 50, unit: "GB" },
-            ].map((u) => (
-              <div key={u.label}>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-muted-foreground">{u.label}</span>
-                  <span className="font-medium">{u.used}{u.unit ? ` ${u.unit}` : ""} / {u.total === 100 && u.label === "Active users" && current.limits.users === Infinity ? "∞" : `${u.total}${u.unit ? ` ${u.unit}` : ""}`}</span>
+            ].map((u) => {
+              const pct = u.scalable ? Math.min(100, (u.used / Math.max(1, u.total)) * 100) : Math.min(100, (u.used / u.total) * 100);
+              return (
+                <div key={u.label}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-muted-foreground">{u.label}</span>
+                    <span className="font-medium">
+                      {u.used}{u.unit ? ` ${u.unit}` : ""} / {u.scalable ? "scalable" : `${u.total}${u.unit ? ` ${u.unit}` : ""}`}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
-                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, (u.used / u.total) * 100)}%` }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </SectionCard>
 
         <SectionCard title="Billing" actions={<Button variant="ghost" size="sm" className="h-7 gap-1" onClick={() => toast({ title: "Export started", description: "Your billing history export will be emailed to you." })}><Download className="w-3.5 h-3.5" /> Export</Button>}>
           <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Monthly subscription</span>
+              <span className="font-medium">{formatCurrency(seats.monthlyTotal)}/mo</span>
+            </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Billing contact</span>
               <span className="font-medium">daniel.reyes@meridianmech.com</span>
@@ -124,6 +131,13 @@ export default function Subscription() {
           </div>
         </SectionCard>
       </div>
+
+      <PlanChangeDialog
+        open={!!selectedPlan}
+        onOpenChange={(open) => !open && setSelectedPlan(null)}
+        plan={selectedPlan}
+        currentPlan={current}
+      />
     </div>
   );
 }

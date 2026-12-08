@@ -58,6 +58,7 @@ export const NAV_SECTIONS = [
     label: "Portal",
     items: [
       { label: "Customer Portal", to: "/portal", icon: "Globe", module: "portal", entitlementKey: "canUseCustomerPortal" },
+      { label: "Employee Portal", to: "/employee", icon: "HardHat", match: "section" },
     ],
   },
   {

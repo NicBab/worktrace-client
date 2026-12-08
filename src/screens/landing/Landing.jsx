@@ -122,12 +122,16 @@ export default function Landing() {
       <section id="pricing" className="border-b border-border">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16 text-center">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">Plans that scale with your crew</h2>
-          <p className="mt-3 text-muted-foreground">Starting at $79/month with a 14-day free trial.</p>
+          <p className="mt-3 text-muted-foreground">Starting at $99/month with a 14-day free trial.</p>
           <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[["Starter", 79], ["Business", 149], ["Professional", 299], ["Enterprise", 399]].map(([name, price]) => (
+            {[["Starter", 99, 2], ["Business", 189, 5], ["Pro", 299, 10], ["Enterprise", 499, 15]].map(([name, price, users]) => (
               <div key={name} className="wt-surface p-5">
                 <p className="text-sm font-medium">{name}</p>
                 <p className="text-2xl font-semibold mt-2">${price}<span className="text-xs text-muted-foreground font-normal">/mo</span></p>
+                <p className="text-xs text-muted-foreground mt-1">{users} users included</p>
+                {name === "Enterprise" && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">+ $15/user/mo additional</p>
+                )}
               </div>
             ))}
           </div>

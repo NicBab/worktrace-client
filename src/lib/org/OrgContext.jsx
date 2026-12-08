@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { DEMO_ORGANIZATIONS, DEMO_TEAM } from "@/lib/data/demoData";
 import { SYSTEM_ROLES, rolePermissionsFor, hasPermission } from "@/lib/permissions";
-import { isFeatureEntitled, isModuleEntitled } from "@/lib/entitlements";
+import { isFeatureEntitled, isModuleEntitled, seatSummary } from "@/lib/entitlements";
 
 const OrgContext = createContext();
 
@@ -23,8 +23,46 @@ export function OrgProvider({ children }) {
     return "Owner";
   }, [user]);
 
+  // Plan changes made from the Subscription page persist per organization.
+  const [planOverrides, setPlanOverrides] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("wt-plan-overrides") || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  const organizations = useMemo(
+    () =>
+      DEMO_ORGANIZATIONS.map((o) =>
+        planOverrides[o.id] ? { ...o, subscriptionPlan: planOverrides[o.id] } : o
+      ),
+    [planOverrides]
+  );
+
   const activeOrg = useMemo(
-    () => DEMO_ORGANIZATIONS.find((o) => o.id === activeOrgId) || DEMO_ORGANIZATIONS[0],
+    () => organizations.find((o) => o.id === activeOrgId) || organizations[0],
+    [organizations, activeOrgId]
+  );
+
+  const activeUserCount = useMemo(
+    () => DEMO_TEAM.filter((m) => m.status === "active").length,
+    []
+  );
+
+  const seats = useMemo(
+    () => seatSummary(activeOrg.subscriptionPlan, activeUserCount),
+    [activeOrg, activeUserCount]
+  );
+
+  const changePlan = useCallback(
+    (planKey) => {
+      setPlanOverrides((prev) => {
+        const next = { ...prev, [activeOrgId]: planKey };
+        localStorage.setItem("wt-plan-overrides", JSON.stringify(next));
+        return next;
+      });
+    },
     [activeOrgId]
   );
 
@@ -32,10 +70,14 @@ export function OrgProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      organizations: DEMO_ORGANIZATIONS,
+      organizations,
       activeOrg,
       activeOrgId,
       setActiveOrgId,
+      teamMembers: DEMO_TEAM,
+      activeUserCount,
+      seats,
+      changePlan,
       membershipRoleName,
       permissions,
       can: (module, action) => hasPermission(permissions, module, action),
@@ -44,7 +86,7 @@ export function OrgProvider({ children }) {
       isOwnerOrAdmin: ["Owner", "Administrator"].includes(membershipRoleName),
       roles: SYSTEM_ROLES,
     }),
-    [activeOrg, activeOrgId, permissions, membershipRoleName]
+    [organizations, activeOrg, activeOrgId, activeUserCount, seats, changePlan, permissions, membershipRoleName]
   );
 
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;

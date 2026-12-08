@@ -104,6 +104,14 @@ export default function PurchaseOrderDetail() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <SectionCard title="PO Information">
           <dl className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">Job</dt>
+              <dd className="font-mono text-xs text-right">
+                {po.jobType === "general" ? "General expense" : po.jobNumber || po.workOrderNumber || po.projectNumber || "—"}
+              </dd>
+            </div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Customer</dt><dd className="truncate max-w-[60%] text-right">{po.customerName || "—"}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Requested By</dt><dd>{po.requestedByName || "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Buyer</dt><dd>{po.buyerName || "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Warehouse</dt><dd>{po.warehouseName || "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Expected Date</dt><dd>{po.expectedDate ? formatDate(po.expectedDate) : "—"}</dd></div>

@@ -126,6 +126,8 @@ export const SYSTEM_ROLES = [
       "customers.view", "projects.view", "crews.view", "crews.edit", "crews.manageTeam", "qualifications.view",
       "dispatch.view", "dispatch.viewLocations",
       "expenses.view", "expenses.create",
+      "purchasing.view", "purchasing.create",
+      "tools.view", "tools.checkout", "tools.return",
     ],
   },
   {
@@ -143,6 +145,8 @@ export const SYSTEM_ROLES = [
       "signatures.captureOwn", "fieldFiles.view", "fieldFiles.upload",
       "customers.view", "projects.view", "crews.view", "qualifications.view",
       "expenses.view", "expenses.create",
+      "purchasing.view", "purchasing.create",
+      "tools.view", "tools.checkout", "tools.return",
     ],
   },
   {
@@ -160,6 +164,8 @@ export const SYSTEM_ROLES = [
       "signatures.captureOwn", "fieldFiles.view", "fieldFiles.upload",
       "customers.view", "crews.view", "qualifications.view", "assets.view", "documents.view",
       "expenses.view", "expenses.create",
+      "purchasing.view", "purchasing.create",
+      "tools.view", "tools.checkout", "tools.return",
     ],
   },
   {
