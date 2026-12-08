@@ -1,0 +1,3 @@
+# Worktrace client UI preview
+
+Extract into the existing client repository root. Remove the old src/app/page.tsx (conflicts with catch-all), old postcss.config.* except postcss.config.mjs, and package-lock.json before npm install. Run npm run dev; open http://localhost:3000. Local demo authentication is always enabled; no real security. Entity changes are in memory and reset on reload. Original React Router and TanStack Query retained temporarily; Redux/RTK Query migration deferred. All original routes remain available for visual review, not access isolation. No build or browser test performed. Do not deploy.
