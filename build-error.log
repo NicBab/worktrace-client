@@ -1,0 +1,31 @@
+
+> worktrace-client@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 5.2s
+   Linting and checking validity of types ...
+ ⨯ ESLint: Cannot find module '/Users/nicbabineaux/Documents/next_projects/worktrace/worktrace-client/node_modules/eslint-config-next/core-web-vitals' imported from /Users/nicbabineaux/Documents/next_projects/worktrace/worktrace-client/eslint.config.mjs Did you mean to import "eslint-config-next/core-web-vitals.js"?
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /_not-found                            995 B         104 kB
+└ ƒ /[[...path]]                         33.4 kB         136 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-d1a5c4d6b601e986.js       46.3 kB
+  ├ chunks/4bd1b696-409494caf8c83275.js  54.2 kB
+  └ other shared chunks (total)          2.25 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
