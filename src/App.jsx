@@ -11,11 +11,8 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppShell from '@/components/shell/AppShell';
+import LegacyAuthRedirect from "@/features/auth/components/LegacyAuthRedirect";
 // Auth pages
-import Login from '@/screens/Login';
-import Register from '@/screens/Register';
-import ForgotPassword from '@/screens/ForgotPassword';
-import ResetPassword from '@/screens/ResetPassword';
 // Marketing
 import Landing from '@/screens/landing/Landing';
 // Pages
@@ -346,10 +343,10 @@ const AuthenticatedApp = () => {
         </Route>
 
         {/* Auth routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/login" element={<LegacyAuthRedirect />} />
+        <Route path="/register" element={<LegacyAuthRedirect />} />
+        <Route path="/forgot-password" element={<LegacyAuthRedirect />} />
+        <Route path="/reset-password" element={<LegacyAuthRedirect />} />
 
         <Route path="*" element={<PageNotFound />} />
       </Routes>
