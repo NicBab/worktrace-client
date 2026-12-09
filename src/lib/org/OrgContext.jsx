@@ -10,18 +10,16 @@ const OrgContext = createContext();
 // In a future sprint, memberships will be loaded from the Membership entity scoped to the
 // current user; for now we derive from demo data keyed to the signed-in user.
 export function OrgProvider({ children }) {
-  const { user } = useAuth();
-  const [activeOrgId, setActiveOrgId] = useState(() => localStorage.getItem("wt-active-org") || DEMO_ORGANIZATIONS[0].id);
+  const { user, memberships } = useAuth();
+  const [selectedOrgId, setSelectedOrgId] = useState(() => localStorage.getItem("wt-active-org") || "");
 
-  useEffect(() => {
-    localStorage.setItem("wt-active-org", activeOrgId);
-  }, [activeOrgId]);
+  const activeOrgId = memberships.find(m=>m.organizationId===selectedOrgId)?.organizationId || memberships[0]?.organizationId || "";
+  const setActiveOrgId = id => { if(memberships.some(m=>m.organizationId===id)){localStorage.setItem("wt-active-org",id);window.location.assign("/");} };
 
   // Derive a role for the signed-in user within the active org. Demo: current user is Owner.
   const membershipRoleName = useMemo(() => {
-    if (user?.role === "admin" || !user) return "Owner";
-    return "Owner";
-  }, [user]);
+    return ({OWNER:"Owner",ADMIN:"Administrator",MANAGER:"Project Manager",ACCOUNTING:"Accounting"})[memberships.find(m=>m.organizationId===activeOrgId)?.role] || "";
+  }, [memberships,activeOrgId]);
 
   // Plan changes made from the Subscription page persist per organization.
   const [planOverrides, setPlanOverrides] = useState(() => {
@@ -34,14 +32,14 @@ export function OrgProvider({ children }) {
 
   const organizations = useMemo(
     () =>
-      DEMO_ORGANIZATIONS.map((o) =>
+      memberships.map(m=>({id:m.organizationId,name:m.organization.name,subscriptionPlan:"starter",status:"preview",dateFormat:"MM/dd/yyyy",timeFormat:"12h",timeZone:"America/Chicago"})).map((o) =>
         planOverrides[o.id] ? { ...o, subscriptionPlan: planOverrides[o.id] } : o
       ),
-    [planOverrides]
+    [planOverrides,memberships]
   );
 
   const activeOrg = useMemo(
-    () => organizations.find((o) => o.id === activeOrgId) || organizations[0],
+    () => organizations.find((o) => o.id === activeOrgId) || organizations[0] || {id:"",name:"",subscriptionPlan:"starter"},
     [organizations, activeOrgId]
   );
 
