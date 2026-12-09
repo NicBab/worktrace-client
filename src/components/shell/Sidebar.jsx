@@ -12,7 +12,8 @@ import WorkspacePanel from "@/components/workspace/WorkspacePanel";
 
 export default function Sidebar({ collapsed, onToggleCollapse, mobile, onNavigate }) {
   const location = useLocation();
-  const { isModuleEntitled, canUseFeature } = useOrg();
+  const { membershipRoleName } = useOrg();
+  const canManagePortals = ["Owner", "Administrator", "Project Manager"].includes(membershipRoleName);
 
   const allItems = flattenNav();
   const renderItem = (item) => {
@@ -69,7 +70,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobile, onNavigat
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-5" aria-label="Primary">
-        {NAV_SECTIONS.map((section) => (
+        {NAV_SECTIONS.filter(section => section.label !== "Portal" || canManagePortals).map((section) => (
           <div key={section.label} className="space-y-0.5">
             {!collapsed && (
               <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">

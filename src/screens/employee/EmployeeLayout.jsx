@@ -1,9 +1,8 @@
 import React from "react";
-import { NavLink, Outlet, Link } from "react-router-dom";
+import { NavLink, Outlet, Link, Navigate } from "react-router-dom";
 import {
   HardHat, Home, ClipboardList, FileText, Wallet, Wrench, Clock, ArrowLeft, ShieldAlert,
 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrg } from "@/lib/org/OrgContext";
 import { EmployeeProvider, useEmployeeContext } from "@/components/employee/EmployeeContext";
 import { cn } from "@/lib/utils";
@@ -20,6 +19,8 @@ const NAV = [
 const BLOCKED_ROLES = ["Customer Portal User", "Read-Only Auditor"];
 
 export default function EmployeeLayout() {
+  const { membershipRoleName } = useOrg();
+  if (!["Owner", "Administrator", "Project Manager"].includes(membershipRoleName)) return <Navigate to="/" replace />;
   return (
     <EmployeeProvider>
       <EmployeeShell />
@@ -29,7 +30,7 @@ export default function EmployeeLayout() {
 
 function EmployeeShell() {
   const { activeOrg } = useOrg();
-  const { member, members, setMemberId, signedInRole } = useEmployeeContext();
+  const { member, signedInRole } = useEmployeeContext();
 
   if (BLOCKED_ROLES.includes(signedInRole)) {
     return (
@@ -63,18 +64,7 @@ function EmployeeShell() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <Select value={member?.id || ""} onValueChange={setMemberId}>
-              <SelectTrigger className="h-8 w-[190px] text-xs">
-                <SelectValue placeholder="Viewing as" />
-              </SelectTrigger>
-              <SelectContent>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id} className="text-xs">
-                    {m.firstName} {m.lastName} · {m.role}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <span className="text-xs text-muted-foreground">{member?.firstName} {member?.lastName} · Management</span>
             <Link
               to="/"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"

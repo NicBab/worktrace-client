@@ -1,15 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useOrg } from "@/lib/org/OrgContext";
-import { useCustomers } from "@/lib/hooks/useOps";
+import { createContext, useContext } from "react";
 import * as opsSvc from "@/lib/services/opsService";
 import * as signoff from "@/lib/portal/reportSignoff";
 
-// Returns the customer record for the portal user.
-// In production, this maps the authenticated user to their customer account.
-// During development, uses the first customer in the organization.
+export const PortalCustomerContext = createContext(null);
 export function usePortalCustomer() {
-  const { data: customers } = useCustomers();
-  return customers?.[0] || null;
+  return useContext(PortalCustomerContext);
 }
 
 // Resolves the customer's field manager (authorized signer) contact.
@@ -35,7 +32,7 @@ export function usePortalSigner() {
           company: customer?.name || "",
         }
       : null,
-    canSign: !!signer?.isAuthorizedSigner,
+    canSign: false, // Internal management is not an external customer signer.
     isLoading,
   };
 }
@@ -54,7 +51,7 @@ export function usePortalReport(type, id) {
   const { activeOrgId } = useOrg();
   const customer = usePortalCustomer();
   return useQuery({
-    queryKey: ["portalReport", activeOrgId, type, id],
+    queryKey: ["portalReport", activeOrgId, customer?.id, type, id],
     queryFn: () => signoff.getCustomerReport({ organizationId: activeOrgId, customerId: customer.id, type, id }),
     enabled: !!id && !!customer?.id,
   });
@@ -73,7 +70,7 @@ export function useCustomerSignoff() {
   const qc = useQueryClient();
   const { activeOrgId } = useOrg();
   return useMutation({
-    mutationFn: (payload) => signoff.submitCustomerSignoff({ ...payload, organizationId: activeOrgId }),
+    mutationFn: async () => { throw new Error("Customer signatures require an authenticated external customer signer."); },
     onSuccess: (_r, { type, record }) => {
       qc.invalidateQueries({ queryKey: ["portalReports"] });
       qc.invalidateQueries({ queryKey: ["portalReport", activeOrgId, type, record.id] });
