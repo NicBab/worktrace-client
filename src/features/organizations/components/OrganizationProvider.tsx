@@ -6,8 +6,8 @@ import { clearWorkspace, selectActiveOrganizationId, setActiveOrganization } fro
 import { DEMO_TEAM } from "@/lib/data/demoData";
 import { SYSTEM_ROLES, rolePermissionsFor, hasPermission } from "@/features/permissions/permission.utils";
 import { isFeatureEntitled, isModuleEntitled, seatSummary } from "@/features/subscriptions/entitlement.utils";
-import type { OrganizationContextValue, PreviewTeamMember } from "../organization.types";
-import { officeRoleName, organizationPreview, readPlanOverrides } from "../organization.utils";
+import type { OrganizationContextValue, PreviewTeamMember } from "@/features/organizations/organization.types";
+import { officeRoleName, organizationPreview, readPlanOverrides } from "@/features/organizations/organization.utils";
 
 const OrgContext = createContext<OrganizationContextValue | null>(null);
 export function OrgProvider({ children }: { children: ReactNode }) {

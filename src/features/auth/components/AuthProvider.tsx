@@ -4,9 +4,9 @@ import { useAppDispatch } from "@/store/hooks";
 import { authApi } from "@/store/api/authApi";
 import { baseApi } from "@/store/api/baseApi";
 import { queryClientInstance } from "@/lib/query-client";
-import type { AccountAction, AccountRequest, AuthenticationResult, AuthContextValue } from "../auth.types";
-import { errorMessage, errorStatus, hasOfficeAccess, redirectToPortal, requestedPortal } from "../auth.utils";
-import { restoreSession } from "../api/session";
+import type { AccountAction, AccountRequest, AuthenticationResult, AuthContextValue } from "@/features/auth/auth.types";
+import { errorMessage, errorStatus, hasOfficeAccess, redirectToPortal, requestedPortal } from "@/features/auth/auth.utils";
+import { restoreSession } from "@/features/auth/api/session";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {

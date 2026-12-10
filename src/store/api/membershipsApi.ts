@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi } from "@/store/api/baseApi";
 import type { ApiSuccess } from "@/features/auth/auth.types";
 import type { MembershipList, MembershipRecord, UpdateMembershipInput } from "@/features/memberships/membership.types";
 

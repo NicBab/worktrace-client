@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useAuth } from "./AuthProvider";
+import { useAuth } from "@/features/auth/components/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
 
-import AuthShell from "./AuthShell";
+import AuthShell from "@/features/auth/components/AuthShell";
 
 
 export default function LoginForm() {

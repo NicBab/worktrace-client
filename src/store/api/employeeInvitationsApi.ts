@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi } from "@/store/api/baseApi";
 import type { ApiSuccess } from "@/features/auth/auth.types";
 import type { EmployeeInvitation, EmployeeInvitationList, EmployeeInvitationQuery, CreateEmployeeInvitationInput, ManageEmployeeInvitationInput } from "@/features/membership-invitations/membership-invitation.types";
 

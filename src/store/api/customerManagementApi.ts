@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi } from "@/store/api/baseApi";
 import type { ApiSuccess } from "@/features/auth/auth.types";
 import type { CustomerList, CustomerListQuery, CustomerRecord, CreateCustomerInput } from "@/features/customers/customer.types";
 import type { CustomerInvitation, CustomerInvitationList, CustomerInvitationQuery, CreateCustomerInvitationInput, ManageCustomerInvitationInput } from "@/features/customer-invitations/customer-invitation.types";

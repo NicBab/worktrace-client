@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi } from "@/store/api/baseApi";
 import type { AccountRequest, AccountResponse, ApiMessage, ApiSuccess, AuthenticationResult, LoginInput } from "@/features/auth/auth.types";
 
 export const authApi = baseApi.injectEndpoints({

@@ -1,4 +1,4 @@
-import type { AuthenticationResult, Portal } from "./auth.types";
+import type { AuthenticationResult, Portal } from "@/features/auth/auth.types";
 export function requestedPortal(): Portal {
   const portal = new URLSearchParams(window.location.search).get("portal");
   return portal === "employee" || portal === "customer" ? portal : "office";

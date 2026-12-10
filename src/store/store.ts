@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { baseApi } from "./api/baseApi";
-import { workspaceReducer } from "./slices/workspaceSlice";
+import { baseApi } from "@/store/api/baseApi";
+import { workspaceReducer } from "@/store/slices/workspaceSlice";
 export const makeStore = () => configureStore({
   reducer: { workspace: workspaceReducer, [baseApi.reducerPath]: baseApi.reducer },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),

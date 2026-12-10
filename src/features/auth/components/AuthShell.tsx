@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import Logo from "@/components/brand/Logo";
+import Logo from "@/components/ui/brand/Logo";
 import Link from "next/link";
 
 // WorkTrace branded premium auth layout. Preserves the AuthLayout props contract

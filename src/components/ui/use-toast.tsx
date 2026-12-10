@@ -1,7 +1,7 @@
 "use client";
 // Inspired by react-hot-toast library
 import { useState, useEffect, type ReactNode } from "react";
-import type { ToastProps } from "./toast";
+import type { ToastProps } from "@/components/ui/toast";
 type ToastInput = Omit<ToastProps, "title" | "id"> & { title?: ReactNode; description?: ReactNode; action?: ReactNode };
 type ToastRecord = ToastInput & { id: string };
 type State = { toasts: ToastRecord[] };

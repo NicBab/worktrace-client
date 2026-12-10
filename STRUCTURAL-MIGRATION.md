@@ -1,0 +1,3 @@
+# Structural migration candidate — not build validated
+
+Based on worktrace-client-main (6).zip and MotoDesk top-level conventions. All JS/JSX application files renamed to TS/TSX and imports relocated; screens moved into feature components, shell into app-shell, shared UI grouped under ui. Existing business code and dependencies retained. Strict TypeScript remains enabled, allowJs disabled. Legacy React Router, TanStack Query, catch-all route and preview adapter remain; this is not full MotoDesk architectural parity. Renaming does not add missing types. Expect TypeScript errors; do not replace the working branch until resolved. No backend changes.

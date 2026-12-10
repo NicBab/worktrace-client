@@ -1,7 +1,7 @@
 import { authApi } from "@/store/api/authApi";
 import type { AppDispatch } from "@/store/store";
-import type { AuthenticationResult } from "../auth.types";
-import { errorStatus } from "../auth.utils";
+import type { AuthenticationResult } from "@/features/auth/auth.types";
+import { errorStatus } from "@/features/auth/auth.utils";
 
 let pending: Promise<AuthenticationResult> | undefined;
 export async function restoreSession(dispatch: AppDispatch): Promise<AuthenticationResult> {

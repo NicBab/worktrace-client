@@ -1,5 +1,5 @@
 import type { Membership } from "@/features/auth/auth.types";
-import type { OfficeRole, OrganizationPreview } from "./organization.types";
+import type { OfficeRole, OrganizationPreview } from "@/features/organizations/organization.types";
 const roleNames: Record<OfficeRole, string> = { OWNER: "Owner", ADMIN: "Administrator", MANAGER: "Project Manager", ACCOUNTING: "Accounting" };
 export function officeRoleName(role: Membership["role"] | undefined): string {
   switch (role) { case "OWNER": case "ADMIN": case "MANAGER": case "ACCOUNTING": return roleNames[role]; default: return ""; }

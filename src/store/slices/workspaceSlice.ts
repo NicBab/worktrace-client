@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { RootState } from "../store";
+import type { RootState } from "@/store/store";
 
 type WorkspaceState = { activeOrganizationId: string | null; activeOrganizationName: string | null };
 const initialState: WorkspaceState = { activeOrganizationId: null, activeOrganizationName: null };

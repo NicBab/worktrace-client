@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useAuth } from "./AuthProvider";
+import { useAuth } from "@/features/auth/components/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import AuthShell from "./AuthShell";
+import AuthShell from "@/features/auth/components/AuthShell";
 
 import { toast } from "@/components/ui/use-toast";
 
